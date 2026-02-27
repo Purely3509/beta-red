@@ -1,0 +1,766 @@
+{
+  "id": "last_things_last",
+  "title": "Last Things Last",
+  "author": "Delta Green Engine",
+  "description": "A simple cleanup operation. A retired agent has died, and his storage unit needs to be sanitized before mundane authorities find what's inside. Nothing ever stays simple.",
+  "starting_scene": "scene_001",
+  "scenes": {
+    "scene_001": {
+      "id": "scene_001",
+      "title": "The Call",
+      "text": "Your phone rings at 2:47 AM. The caller ID shows a blocked number. When you answer, a voice you don't recognize speaks a phrase you were told to listen for.\n\n\"This is a NIGHT shift. Priority: GREEN. You have a cleanup at Clyde Benson's storage unit off Route 9. Benson died yesterday — natural causes, but his unit needs sanitizing before the estate executor gets there. You have until morning.\"\n\nThe line goes dead. You know the drill. Benson was Program. Whatever he kept in that unit, it can't see daylight.",
+      "text_variants": {
+        "alertness >= 60": "You were already half-awake — something felt wrong before the phone rang. You'd been staring at the ceiling, counting water stains, when the buzzing started.",
+        "san <= 40": "The ringing drills into your skull. You haven't slept properly in weeks. The nightmares make sure of that."
+      },
+      "choices": [
+        {
+          "text": "Get dressed and drive to the storage facility immediately.",
+          "next_scene": "scene_002",
+          "set_flags": {"went_immediately": true}
+        },
+        {
+          "text": "Run a background check on Clyde Benson first.",
+          "skill_check": {
+            "skill": "bureaucracy",
+            "modifier": 0,
+            "on_success": "scene_002a",
+            "on_failure": "scene_002",
+            "on_critical": "scene_002b",
+            "on_fumble": "scene_002"
+          }
+        },
+        {
+          "text": "Go back to sleep. Let someone else handle it.",
+          "next_scene": "scene_gameover_refuse",
+          "san_check": {
+            "success_loss": 0,
+            "failure_loss": "1d4",
+            "type": "helplessness"
+          }
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"phone_rang": true}
+      }
+    },
+
+    "scene_002": {
+      "id": "scene_002",
+      "title": "Route 9 Storage",
+      "text": "The storage facility sits at the edge of town where streetlights give up. BENSON'S SECURE STORAGE reads the faded sign. Unit 4B, they said.\n\nThe place is locked up for the night. A chain-link fence surrounds the lot, topped with razor wire. A single security camera watches the entrance gate. The office is dark.\n\nYou can see Unit 4B from here — a standard roll-up door unit in the back row. There's a padlock on it.",
+      "choices": [
+        {
+          "text": "Pick the lock on the gate.",
+          "skill_check": {
+            "skill": "craft",
+            "modifier": 20,
+            "on_success": "scene_003",
+            "on_failure": "scene_002c",
+            "on_critical": "scene_003",
+            "on_fumble": "scene_002c"
+          }
+        },
+        {
+          "text": "Cut through the fence with bolt cutters from your car.",
+          "next_scene": "scene_003",
+          "set_flags": {"cut_fence": true}
+        },
+        {
+          "text": "Climb the fence.",
+          "skill_check": {
+            "skill": "athletics",
+            "modifier": -10,
+            "on_success": "scene_003",
+            "on_failure": "scene_002d",
+            "on_critical": "scene_003",
+            "on_fumble": "scene_002d"
+          }
+        },
+        {
+          "text": "Scout the perimeter first.",
+          "skill_check": {
+            "skill": "alertness",
+            "modifier": 0,
+            "on_success": "scene_002e",
+            "on_failure": "scene_003",
+            "on_critical": "scene_002e",
+            "on_fumble": "scene_003"
+          }
+        }
+      ]
+    },
+
+    "scene_002a": {
+      "id": "scene_002a",
+      "title": "Background Check",
+      "text": "A few keystrokes pull up Benson's file. Retired DIA analyst, 1978-2003. Program affiliated since 1986. Specialization: artifact containment. His last operation was in 2001 — something called OPERATION REDSHIFT. The file is mostly redacted, but one note stands out: 'Subject reported persistent auditory phenomena post-operation. Recommended monitoring.'\n\nArmed with this knowledge, you drive to Route 9.",
+      "choices": [
+        {
+          "text": "Continue to the storage facility.",
+          "next_scene": "scene_002",
+          "set_flags": {"know_benson_background": true}
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"researched_benson": true}
+      }
+    },
+
+    "scene_002b": {
+      "id": "scene_002b",
+      "title": "Deep Background",
+      "text": "You pull everything. Benson's Program file, his DIA records, even his VA medical records. The picture is grim.\n\nClyde Benson spent 17 years containing things that shouldn't exist. OPERATION REDSHIFT in 2001 broke him — his team recovered an artifact from a site in Nevada. Everyone else on the team is dead. Suicides, all of them, within five years.\n\nBenson held on longer. His medical records mention 'persistent auditory hallucinations' and 'episodes of somnambulism.' He was prescribed heavy sedatives.\n\nThe last note in his Program file: 'Benson may still possess REDSHIFT artifact. Exercise caution during sanitization.'\n\nYou drive to Route 9 with white knuckles on the wheel.",
+      "choices": [
+        {
+          "text": "Continue to the storage facility.",
+          "next_scene": "scene_002",
+          "set_flags": {"know_benson_background": true, "know_about_artifact": true}
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"researched_benson": true, "deep_research": true}
+      }
+    },
+
+    "scene_002c": {
+      "id": "scene_002c",
+      "title": "Failed Entry",
+      "text": "The lock resists your efforts. You scrape your knuckles and accomplish nothing. The security camera's red eye blinks at you patiently.",
+      "choices": [
+        {
+          "text": "Cut through the fence instead.",
+          "next_scene": "scene_003",
+          "set_flags": {"cut_fence": true}
+        },
+        {
+          "text": "Try climbing the fence.",
+          "skill_check": {
+            "skill": "athletics",
+            "modifier": -10,
+            "on_success": "scene_003",
+            "on_failure": "scene_002d",
+            "on_critical": "scene_003",
+            "on_fumble": "scene_002d"
+          }
+        }
+      ]
+    },
+
+    "scene_002d": {
+      "id": "scene_002d",
+      "title": "Razor Wire",
+      "text": "The razor wire catches your jacket — and your forearm. Blood wells up in a thin line. You drop to the other side, cursing under your breath. The cut stings but it's shallow.",
+      "choices": [
+        {
+          "text": "Bandage it and move on to Unit 4B.",
+          "next_scene": "scene_003",
+          "set_flags": {"injured_entry": true}
+        }
+      ]
+    },
+
+    "scene_002e": {
+      "id": "scene_002e",
+      "title": "Perimeter Scout",
+      "text": "You walk the perimeter. Most units are dark and silent. But near Unit 4B, you notice something. There's a faint humming sound — barely audible, more felt than heard. It seems to come from inside the unit.\n\nYou also spot a side entrance to the facility. A personnel door with a simpler lock.",
+      "choices": [
+        {
+          "text": "Enter through the side door.",
+          "next_scene": "scene_003",
+          "set_flags": {"heard_humming": true, "used_side_door": true}
+        },
+        {
+          "text": "Note the humming and enter through the main gate.",
+          "next_scene": "scene_003",
+          "set_flags": {"heard_humming": true}
+        }
+      ]
+    },
+
+    "scene_003": {
+      "id": "scene_003",
+      "title": "Unit 4B",
+      "text": "You stand before Unit 4B. The roll-up door is secured with a heavy padlock — standard for a storage unit. A yellowed index card taped to the door reads: 'BENSON C. — PRIVATE.'\n\nThe air here feels... dense. Like the pressure before a storm. If you listened to the briefing about Benson's background, you're not surprised. If you didn't, something still prickles at the back of your neck.",
+      "text_variants": {
+        "flag:heard_humming": "The humming is louder here. It vibrates in your back teeth. Whatever's making that sound is definitely inside this unit.",
+        "flag:know_about_artifact": "The REDSHIFT artifact is in there. You can feel it — that subsonic drone that Benson's file described as 'persistent auditory phenomena.' It's real."
+      },
+      "choices": [
+        {
+          "text": "Break the padlock and open the unit.",
+          "next_scene": "scene_004"
+        },
+        {
+          "text": "Listen at the door first.",
+          "skill_check": {
+            "skill": "alertness",
+            "modifier": 0,
+            "on_success": "scene_003a",
+            "on_failure": "scene_004",
+            "on_critical": "scene_003b",
+            "on_fumble": "scene_003c"
+          }
+        },
+        {
+          "text": "Search around the outside of the unit for another way in.",
+          "skill_check": {
+            "skill": "search",
+            "modifier": 0,
+            "on_success": "scene_003d",
+            "on_failure": "scene_004",
+            "on_critical": "scene_003d",
+            "on_fumble": "scene_004"
+          }
+        }
+      ]
+    },
+
+    "scene_003a": {
+      "id": "scene_003a",
+      "title": "Listening",
+      "text": "You press your ear to the cold metal door. The humming is definitely there — rhythmic, almost like breathing. But beneath it, something else. A faint scratching sound, intermittent and irregular. Like something shifting inside.\n\nCould be rats. Could be settling. Could be something else entirely.",
+      "choices": [
+        {
+          "text": "Open the unit. Whatever it is, you have a job to do.",
+          "next_scene": "scene_004",
+          "set_flags": {"heard_scratching": true}
+        },
+        {
+          "text": "Call for backup before opening.",
+          "next_scene": "scene_003e",
+          "set_flags": {"heard_scratching": true}
+        }
+      ]
+    },
+
+    "scene_003b": {
+      "id": "scene_003b",
+      "title": "Critical Listen",
+      "text": "You press your ear to the door and hold your breath. The humming resolves into something almost like a pattern — rising and falling in cycles, like a signal or a chant in a language you don't recognize.\n\nBeneath that: scratching. Rhythmic. Purposeful. Something inside is moving with intent.\n\nAnd then you hear it clearly, just for a moment — a whisper. Not words. Not quite. But something that wants to be words. Something pushing at the boundary of language.\n\nYour skin crawls.",
+      "choices": [
+        {
+          "text": "Steel yourself and open the unit.",
+          "next_scene": "scene_004",
+          "set_flags": {"heard_whisper": true, "heard_scratching": true}
+        },
+        {
+          "text": "Call for backup. Now.",
+          "next_scene": "scene_003e",
+          "set_flags": {"heard_whisper": true, "heard_scratching": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": 0,
+          "failure_loss": 1,
+          "type": "unnatural"
+        }
+      }
+    },
+
+    "scene_003c": {
+      "id": "scene_003c",
+      "title": "Too Close",
+      "text": "You lean in to listen and the humming SURGES — a wave of pressure that hits you like a physical force. You stagger back, ears ringing, tasting copper.\n\nFor just a moment, you saw something — an afterimage burned into your vision. Geometric shapes that shouldn't exist, overlapping in impossible configurations.\n\nThe shapes fade. The humming returns to its baseline drone. Your hands are shaking.",
+      "choices": [
+        {
+          "text": "Open the unit before you lose your nerve.",
+          "next_scene": "scene_004",
+          "set_flags": {"saw_shapes": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": 1,
+          "failure_loss": "1d4",
+          "type": "unnatural"
+        }
+      }
+    },
+
+    "scene_003d": {
+      "id": "scene_003d",
+      "title": "Side Access",
+      "text": "Around the back of the unit, you find a ventilation grate near ground level. Through it, you can see inside — dimly. The unit is stacked with boxes and filing cabinets. But in the center, something sits on a table, covered by a heavy cloth. The cloth is moving. Slightly. Like something underneath is breathing.\n\nA journal lies open on the floor near the grate, pages fluttering in some unfelt draft.",
+      "choices": [
+        {
+          "text": "Try to reach the journal through the grate.",
+          "skill_check": {
+            "skill": "dexterity",
+            "modifier": 0,
+            "on_success": "scene_003f",
+            "on_failure": "scene_004",
+            "on_critical": "scene_003f",
+            "on_fumble": "scene_004"
+          },
+          "set_flags": {"saw_breathing_cloth": true}
+        },
+        {
+          "text": "Go back and open the unit from the front.",
+          "next_scene": "scene_004",
+          "set_flags": {"saw_breathing_cloth": true}
+        }
+      ]
+    },
+
+    "scene_003e": {
+      "id": "scene_003e",
+      "title": "No Backup Coming",
+      "text": "You dial the number from the briefing. It rings once, twice, five times. A recorded message: 'The number you have reached is not in service.'\n\nYou try the emergency contact. Same thing.\n\nYou're on your own. Whatever's in that unit, it's your problem. The estate executor arrives at 8 AM. It's 3:45 AM now. Clock's ticking.",
+      "choices": [
+        {
+          "text": "No choice. Open the unit.",
+          "next_scene": "scene_004"
+        }
+      ]
+    },
+
+    "scene_003f": {
+      "id": "scene_003f",
+      "title": "Benson's Journal",
+      "text": "You squeeze your arm through the grate and snag the journal. Pulling it out, you flip through water-damaged pages of cramped handwriting.\n\nMost of it is mundane — inventory lists, account numbers, contact information. But the last few entries are different. The handwriting deteriorates. The content shifts.\n\n'It won't stop singing. Even with the cloth. Even with the sedatives. It sings and I listen and I understand more every night.'\n\n'I know what it wants now. It wants to be heard. It wants to be SEEN. I keep the cloth on it because if I look at it again I will not look away.'\n\n'When I die someone will come for it. I hope they're strong enough to do what I couldn't. Destroy it. Don't look at it. DON'T LISTEN.'\n\nThe last entry is just one line, pressed so hard the pen tore the paper:\n'IT KNOWS I'M DYING AND IT'S HAPPY'",
+      "choices": [
+        {
+          "text": "Take the journal and open the unit. You know what you're dealing with now.",
+          "next_scene": "scene_004",
+          "set_flags": {"has_journal": true, "know_about_artifact": true}
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"read_journal": true},
+        "san_loss": {
+          "success_loss": 0,
+          "failure_loss": 1,
+          "type": "unnatural"
+        }
+      }
+    },
+
+    "scene_004": {
+      "id": "scene_004",
+      "title": "Inside",
+      "text": "The padlock gives way. You roll up the door.\n\nDust and stale air wash over you. The unit is roughly 10 by 15 feet, packed with the detritus of a career in secrets. Filing cabinets line the walls. Cardboard boxes are stacked chest-high, labeled in faded marker: 'FIELD REPORTS,' 'PERSONAL,' 'DO NOT OPEN.'\n\nIn the center, on a metal folding table, sits an object covered by a lead-lined cloth. The cloth is the kind used for X-ray shielding. It's weighted at the edges.\n\nThe humming fills the space. It comes from under the cloth. It resonates in your chest like a second heartbeat.",
+      "text_variants": {
+        "flag:know_about_artifact": "This is the REDSHIFT artifact. Twenty years of containment by a man who slowly lost his mind to its song. And now it's yours to deal with.",
+        "flag:heard_whisper": "The whisper is clearer now, inside the unit. Not a voice — something older than voices. It pushes at your thoughts like a tongue probing a loose tooth."
+      },
+      "choices": [
+        {
+          "text": "Secure the documents first. Leave the artifact for last.",
+          "next_scene": "scene_005"
+        },
+        {
+          "text": "Go straight for the artifact. Remove the cloth.",
+          "next_scene": "scene_006",
+          "set_flags": {"looked_at_artifact": true}
+        },
+        {
+          "text": "Don't touch anything. Burn the entire unit.",
+          "next_scene": "scene_007",
+          "conditions": {
+            "requires_flags": {"know_about_artifact": true}
+          }
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"entered_unit": true}
+      }
+    },
+
+    "scene_005": {
+      "id": "scene_005",
+      "title": "The Documents",
+      "text": "You work methodically through the files. Most are Program records — operation reports, after-action reviews, contact lists. All of it needs to be destroyed or secured.\n\nIn the 'DO NOT OPEN' box, you find photographs. Black and white. Polaroids. Digital prints spanning decades. They show excavation sites, laboratory equipment, and things in jars that you don't want to identify.\n\nOne photo stands out: a team of five people standing in a desert landscape. 'REDSHIFT TEAM — 2001' is written on the back. Benson is the one on the far right. His smile doesn't reach his eyes.\n\nAll the others have red X marks drawn over their faces.",
+      "choices": [
+        {
+          "text": "Bag the documents for extraction. Time to deal with the artifact.",
+          "next_scene": "scene_006_approach",
+          "set_flags": {"secured_documents": true}
+        },
+        {
+          "text": "Look more carefully at the photographs.",
+          "skill_check": {
+            "skill": "humint",
+            "modifier": 0,
+            "on_success": "scene_005a",
+            "on_failure": "scene_006_approach",
+            "on_critical": "scene_005a",
+            "on_fumble": "scene_005b"
+          }
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": 0,
+          "failure_loss": 1,
+          "type": "violence"
+        }
+      }
+    },
+
+    "scene_005a": {
+      "id": "scene_005a",
+      "title": "The Photographs Tell a Story",
+      "text": "Arranging the photos chronologically, you see a pattern. The REDSHIFT team photos show progressive deterioration. In the earliest shots, they look like any field team — professional, confident.\n\nBy the later photos, they've changed. Weight loss. Hollow eyes. In one photo, a woman identified as 'DR. KESSLER' appears to be sketching geometric patterns on her arm with a pen — the same impossible shapes you may have glimpsed yourself.\n\nThe last photo in the series isn't of the team. It's of the artifact, uncovered. You only see it for a split second before you slam the photo face-down, but the image burns into your memory. Something that should not have angles has them. Something that should not exist, does.",
+      "choices": [
+        {
+          "text": "That's enough. Deal with the artifact. Now.",
+          "next_scene": "scene_006_approach",
+          "set_flags": {"secured_documents": true, "saw_photo": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": 1,
+          "failure_loss": "1d4",
+          "type": "unnatural"
+        },
+        "set_flags": {"know_about_artifact": true}
+      }
+    },
+
+    "scene_005b": {
+      "id": "scene_005b",
+      "title": "Unwanted Knowledge",
+      "text": "You stare at the photographs too long. The geometric patterns in Dr. Kessler's sketches start to make a horrible kind of sense. You can see the logic in them — a mathematics that predates human thought.\n\nThe humming from the artifact intensifies, as if it knows you're beginning to understand.\n\nYou drop the photos. Your nose is bleeding.",
+      "choices": [
+        {
+          "text": "Wipe your face. Deal with the artifact.",
+          "next_scene": "scene_006_approach",
+          "set_flags": {"secured_documents": true, "unnatural_insight": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": "1d4",
+          "failure_loss": "1d6",
+          "type": "unnatural"
+        },
+        "skill_improvement": {"unnatural": 3},
+        "set_flags": {"know_about_artifact": true}
+      }
+    },
+
+    "scene_006_approach": {
+      "id": "scene_006_approach",
+      "title": "The Artifact",
+      "text": "The cloth-covered object waits. The humming hasn't changed — it's patient. It's been patient for decades.\n\nYou have a decision to make. You can try to contain it without looking at it, or you can see what Clyde Benson spent twenty years trying to forget.",
+      "choices": [
+        {
+          "text": "Wrap it up without looking. Contain it blind.",
+          "skill_check": {
+            "skill": "dodge",
+            "modifier": 20,
+            "on_success": "scene_008",
+            "on_failure": "scene_006",
+            "on_critical": "scene_008",
+            "on_fumble": "scene_006"
+          }
+        },
+        {
+          "text": "Remove the cloth. You need to know what you're dealing with.",
+          "next_scene": "scene_006",
+          "set_flags": {"looked_at_artifact": true}
+        },
+        {
+          "text": "Don't touch it. Burn the whole unit.",
+          "next_scene": "scene_007",
+          "conditions": {
+            "requires_flags": {"know_about_artifact": true}
+          }
+        }
+      ]
+    },
+
+    "scene_006": {
+      "id": "scene_006",
+      "title": "REDSHIFT",
+      "text": "You see it.\n\nThe object is approximately eight inches tall. It appears to be carved from a single piece of stone so dark it absorbs light. Its shape is... wrong. Every angle leads to another angle that shouldn't be there. Your eyes slide off it and come back and it's different each time, as if it reconfigures between glances.\n\nThe humming is coming from inside it. Or from the space it occupies. Or from the space it's displacing.\n\nAs you stare, understanding comes — unbidden, unwanted. The shapes are a language. The humming is a voice. And it's been calling for a very long time.\n\nYou understand, in that moment, why Benson covered it. Why he never destroyed it. Why he couldn't stop listening.\n\nIt's beautiful.\n\nTear your eyes away. NOW.",
+      "choices": [
+        {
+          "text": "Force yourself to look away. Cover it back up.",
+          "skill_check": {
+            "skill": "sanity",
+            "modifier": 0,
+            "on_success": "scene_008",
+            "on_failure": "scene_006a",
+            "on_critical": "scene_008",
+            "on_fumble": "scene_006b"
+          }
+        },
+        {
+          "text": "Keep looking. You need to understand.",
+          "next_scene": "scene_006b",
+          "set_flags": {"chose_to_look": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": "1d4",
+          "failure_loss": "1d6",
+          "type": "unnatural"
+        },
+        "skill_improvement": {"unnatural": 5},
+        "set_flags": {"seen_artifact": true}
+      }
+    },
+
+    "scene_006a": {
+      "id": "scene_006a",
+      "title": "Can't Look Away",
+      "text": "You try to turn away but the artifact won't let you. The shapes rotate, unfold, reveal deeper configurations. Each new pattern is a revelation. Each revelation costs a piece of something you'll never get back.\n\nTime passes — seconds? minutes? — before you finally manage to throw the cloth back over it with a strangled cry. Your hands are shaking so badly you can barely grip the cloth.\n\nThe humming subsides. Not gone. Waiting.",
+      "choices": [
+        {
+          "text": "Contain the artifact. Get it out of here.",
+          "next_scene": "scene_008"
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": 1,
+          "failure_loss": "1d4",
+          "type": "unnatural"
+        },
+        "skill_improvement": {"unnatural": 3}
+      }
+    },
+
+    "scene_006b": {
+      "id": "scene_006b",
+      "title": "The Abyss",
+      "text": "You stare into the artifact and the artifact stares into you.\n\nThe shapes open like flowers. The humming becomes a chorus. You see — truly see — the thing that made this object, eons before anything with eyes existed on this world. You see the spaces between stars where it still sings. You see the future it promises: a world remade in geometries of ecstasy and annihilation.\n\nWhen you come back to yourself, you're on your knees. Blood from your nose has dripped onto the floor in patterns you recognize. The cloth is back on the artifact — you don't remember covering it.\n\nYou've lost time. Your watch says 5:30 AM. Dawn is coming.",
+      "choices": [
+        {
+          "text": "Take the artifact. Contain it. Complete the mission.",
+          "next_scene": "scene_008",
+          "set_flags": {"deep_exposure": true}
+        }
+      ],
+      "on_enter": {
+        "san_loss": {
+          "success_loss": "1d6",
+          "failure_loss": "1d8",
+          "type": "unnatural"
+        },
+        "skill_improvement": {"unnatural": 10}
+      }
+    },
+
+    "scene_007": {
+      "id": "scene_007",
+      "title": "Burn It All",
+      "text": "You make the call. Some things aren't worth containing. Some things need to stop existing.\n\nYou find accelerant in the trunk of your car — you always keep some. Professional habit. You douse the unit, the documents, the boxes. You soak the cloth-covered artifact last. The humming changes pitch as the accelerant soaks through — higher, almost panicked.\n\nGood.\n\nYou strike a match. The storage unit goes up like a funeral pyre. You watch from your car as the fire consumes everything Clyde Benson spent twenty years guarding.\n\nThe humming stops. For one beautiful, silent moment, everything is quiet.\n\nThen the fire trucks come. Then the questions. Then the cover story.",
+      "choices": [
+        {
+          "text": "Continue to the aftermath.",
+          "next_scene": "scene_ending_burn"
+        }
+      ],
+      "on_enter": {
+        "set_flags": {"burned_unit": true}
+      }
+    },
+
+    "scene_008": {
+      "id": "scene_008",
+      "title": "Containment",
+      "text": "You work quickly. The artifact goes into a lead-lined case from Benson's supplies — he was prepared for this, even if he couldn't bring himself to do it. The documents go into duffel bags. The personal effects get wiped down.\n\nIt's 6:15 AM when you finish. The sun is coming up. You load everything into your car.\n\nAs you pull away from the storage facility, you notice something in the rearview mirror. A car, parked across the street. Headlights off. Someone is watching.",
+      "text_variants": {
+        "flag:deep_exposure": "The artifact hums softly from the trunk. Even through the lead lining, you can feel it. Like a cat purring. Like it's pleased to be moving again."
+      },
+      "choices": [
+        {
+          "text": "Ignore the watcher. Drive to the drop point.",
+          "next_scene": "scene_009"
+        },
+        {
+          "text": "Circle the block and get a look at the car.",
+          "skill_check": {
+            "skill": "drive",
+            "modifier": 0,
+            "on_success": "scene_008a",
+            "on_failure": "scene_009",
+            "on_critical": "scene_008a",
+            "on_fumble": "scene_008b"
+          }
+        },
+        {
+          "text": "Confront the watcher directly.",
+          "next_scene": "scene_008c"
+        }
+      ]
+    },
+
+    "scene_008a": {
+      "id": "scene_008a",
+      "title": "The Watcher",
+      "text": "You circle the block smoothly, catching the license plate and getting a look at the driver. An older man, grey-haired, hunched over the wheel. He doesn't try to follow you.\n\nA run on the plates later reveals: it's Benson's nephew. The estate executor. Early bird, apparently. Just a civilian doing his job.\n\nOr that's what the records say. Something about the way he was watching — patient, knowing — nags at you all the way to the drop point.",
+      "choices": [
+        {
+          "text": "Drive to the drop point.",
+          "next_scene": "scene_009",
+          "set_flags": {"spotted_watcher": true}
+        }
+      ]
+    },
+
+    "scene_008b": {
+      "id": "scene_008b",
+      "title": "Burned",
+      "text": "You try to circle back discreetly but the car is already gone. Whoever was watching, they know they've been made. And now they know what you look like.\n\nA cold feeling settles in your stomach. You drive to the drop point, checking your mirrors the whole way.",
+      "choices": [
+        {
+          "text": "Continue to the drop point.",
+          "next_scene": "scene_009",
+          "set_flags": {"watcher_escaped": true}
+        }
+      ]
+    },
+
+    "scene_008c": {
+      "id": "scene_008c",
+      "title": "Confrontation",
+      "text": "You pull up alongside the watching car and step out. The driver — an older man, grey hair, reading glasses — looks up at you with surprise that might be genuine.\n\n\"Can I help you?\" he asks. \"I'm here to check on my uncle's storage unit. Clyde Benson? He passed recently and I'm the executor.\"\n\nHe shows you paperwork. It looks legitimate.",
+      "choices": [
+        {
+          "text": "\"Sorry, wrong person. Have a good morning.\" Leave.",
+          "skill_check": {
+            "skill": "persuade",
+            "modifier": 0,
+            "on_success": "scene_009",
+            "on_failure": "scene_008d",
+            "on_critical": "scene_009",
+            "on_fumble": "scene_008d"
+          }
+        },
+        {
+          "text": "Read him more carefully. Is he telling the truth?",
+          "skill_check": {
+            "skill": "humint",
+            "modifier": 0,
+            "on_success": "scene_008e",
+            "on_failure": "scene_009",
+            "on_critical": "scene_008e",
+            "on_fumble": "scene_009"
+          }
+        }
+      ]
+    },
+
+    "scene_008d": {
+      "id": "scene_008d",
+      "title": "Suspicion",
+      "text": "He doesn't buy your excuse. His eyes narrow. \"Wait — were you just at my uncle's unit? What were you doing there?\"\n\nYou need to leave. Now. You mutter something about the wrong address and get in your car. He's already reaching for his phone as you pull away.\n\nThe police may get a call about a suspicious person at the storage facility. Another loose end to tie off.",
+      "choices": [
+        {
+          "text": "Drive to the drop point. Worry about the nephew later.",
+          "next_scene": "scene_009",
+          "set_flags": {"nephew_suspicious": true}
+        }
+      ]
+    },
+
+    "scene_008e": {
+      "id": "scene_008e",
+      "title": "Reading the Nephew",
+      "text": "You study him while he talks. His body language is open, unguarded. He's nervous — but it's the ordinary nervousness of a man dealing with a dead relative's affairs.\n\nBut there's something else. When he mentions the storage unit, his jaw tightens slightly. A micro-expression of... fear? He doesn't want to open that unit. He's putting it off.\n\nMaybe he knows something. Maybe Benson warned him. Or maybe the artifact has a longer reach than anyone realized.",
+      "choices": [
+        {
+          "text": "\"Your uncle's things have been taken care of. Go home.\" Leave firmly.",
+          "next_scene": "scene_009",
+          "set_flags": {"warned_nephew": true}
+        },
+        {
+          "text": "\"What did your uncle tell you about what he kept in there?\"",
+          "next_scene": "scene_008f"
+        }
+      ]
+    },
+
+    "scene_008f": {
+      "id": "scene_008f",
+      "title": "The Nephew Knows",
+      "text": "The color drains from his face. \"He told me... not to open it. Ever. He said people would come for it when he died. People like you.\"\n\nHe looks at you with something between relief and terror. \"Is it gone? The thing that... the thing he talked to at night? When he thought no one could hear?\"\n\nYou see it in his eyes — years of watching his uncle deteriorate. Years of strange sounds through walls. The particular horror of watching someone you love be consumed by something you can't see or fight.\n\n\"Just tell me it's gone,\" he whispers.",
+      "choices": [
+        {
+          "text": "\"It's gone. Your uncle can rest now.\"",
+          "next_scene": "scene_009",
+          "set_flags": {"comforted_nephew": true}
+        },
+        {
+          "text": "\"Forget everything your uncle told you. Forget I was here.\" Walk away.",
+          "next_scene": "scene_009",
+          "set_flags": {"cold_to_nephew": true}
+        }
+      ]
+    },
+
+    "scene_009": {
+      "id": "scene_009",
+      "title": "The Drop",
+      "text": "The drop point is a storage locker at a bus station downtown — the kind of place that exists specifically to be forgettable. You transfer the artifact case and document bags. You leave the key in an envelope at the designated dead drop.\n\nSitting in your car afterward, the silence is enormous. The humming is gone — really gone, not just muffled. Your ears ring with its absence.\n\nYou check your phone. 7:23 AM. The operation took less than five hours. It feels like days.\n\nA text from an unknown number: 'RECEIVED. GREEN confirms. Return to routine.'\n\nReturn to routine. As if any of this is routine.",
+      "text_variants": {
+        "flag:deep_exposure": "Even without the artifact, you can still feel its echo. A phantom vibration in your chest. You know that tonight, when you close your eyes, you'll see those shapes again.",
+        "flag:saw_shapes": "The geometric afterimages haven't fully faded. They hover at the edge of your vision, almost too faint to see. Almost."
+      },
+      "choices": [
+        {
+          "text": "Drive home. Try to sleep.",
+          "next_scene": "scene_ending_clean"
+        },
+        {
+          "text": "Stop at a diner. You need coffee and something normal before you can face the silence.",
+          "next_scene": "scene_ending_diner"
+        }
+      ]
+    },
+
+    "scene_ending_clean": {
+      "id": "scene_ending_clean",
+      "title": "Routine",
+      "text": "You drive home in the grey morning light. The world looks the same as it did yesterday — traffic, pedestrians, coffee shops opening up. Nobody knows what you did tonight. Nobody ever will.\n\nYou shower. You put on clean clothes. You go through the motions.\n\nBut when you sit on the edge of your bed, you don't lie down. You can't. The silence where the humming used to be is louder than the humming ever was.\n\nClyde Benson listened to that sound for twenty years. You listened for a few hours. You wonder how long the echo lasts.\n\nYou wonder if it ever stops.\n\nYour phone sits on the nightstand. The next call could come tonight. Tomorrow. Next week.\n\nYou'll answer. You always do.\n\nThat's the job.",
+      "is_ending": true,
+      "ending_type": "victory",
+      "text_variants": {
+        "flag:comforted_nephew": "\n\nYou think about Benson's nephew — the relief in his eyes. At least someone sleeps better tonight. That has to count for something.",
+        "flag:deep_exposure": "\n\nAs your eyes close, the shapes return. They always will now. The REDSHIFT artifact showed you something that can't be unseen.\n\nYou understand Benson now. The sedatives. The sleepless nights. The slow erosion.\n\nWelcome to the long decline, Agent."
+      },
+      "choices": []
+    },
+
+    "scene_ending_diner": {
+      "id": "scene_ending_diner",
+      "title": "Normal",
+      "text": "The diner is bright and warm and smells like bacon and burnt coffee. A waitress who's been on shift since 5 AM calls you 'hon' and brings you eggs without asking how you want them.\n\nYou sit in a booth by the window and watch the world wake up. A school bus passes. A jogger waves at a neighbor. A dog barks at nothing.\n\nNormal. All of it achingly, beautifully normal.\n\nYou eat your eggs. You drink your coffee. You leave a good tip.\n\nOutside, the sun is fully up now. Another day. Another secret kept. The world turns, unaware of what spins in the dark between the stars.\n\nYour phone buzzes: the barista job posting you applied to three months ago, back when you thought you could have a normal life. You delete the notification.\n\nYou chose this. You choose it every time the phone rings at 2 AM.\n\nSome things are worth protecting. Even if the protectors break.\n\nEspecially then.",
+      "is_ending": true,
+      "ending_type": "victory",
+      "text_variants": {
+        "flag:deep_exposure": "\n\nThe eggs taste like geometry. You push the plate away.\n\nThis is your life now.",
+        "san <= 30": "\n\nYour hands won't stop shaking. The waitress notices. 'Rough night, hon?'\n\nYou have no idea, you think. You have absolutely no idea.\n\nBut you smile and nod and say you're fine. That's the job too."
+      },
+      "choices": []
+    },
+
+    "scene_ending_burn": {
+      "id": "scene_ending_burn",
+      "title": "Ashes",
+      "text": "The fire burns hot and clean. The fire department arrives within fifteen minutes, but by then the unit is gutted. Nothing recoverable.\n\nYour cover story holds — barely. An electrical fault. Faulty wiring. The storage facility's insurance will cover it. Nobody looks at you twice.\n\nThe documents are gone. The artifact is gone. The humming is gone.\n\nYou sit in your car and watch the smoke rise into the pre-dawn sky. Somewhere, a handler is going to be furious about the lost intelligence. The Program doesn't approve of burning evidence without authorization.\n\nBut the Program didn't hear what you heard. Didn't feel what Benson felt for twenty years.\n\nSome things shouldn't be contained. Some things should just stop existing.\n\nYour phone rings. You let it ring.\n\nThen you answer. You always answer.\n\n\"This is going in your file,\" the voice says.\n\n\"I know,\" you reply. \"It was worth it.\"",
+      "is_ending": true,
+      "ending_type": "victory",
+      "text_variants": {
+        "flag:has_journal": "\n\nYou kept the journal. You don't know why. Maybe as proof. Maybe because Benson deserved to have someone remember what he went through.\n\nOr maybe the artifact's influence is more subtle than you think."
+      },
+      "choices": []
+    },
+
+    "scene_gameover_refuse": {
+      "id": "scene_gameover_refuse",
+      "title": "Dereliction",
+      "text": "You turn off your phone and pull the covers over your head.\n\nIn the morning, the estate executor opens Unit 4B. He finds the artifact. He removes the cloth.\n\nThree days later, he's reported missing. A week after that, the local police find him in the storage unit, sitting cross-legged in front of the uncovered artifact, emaciated, dehydrated, smiling.\n\nHe doesn't respond to voices. He doesn't blink. He just smiles at the thing on the table.\n\nThe police photographs leak online. A college student in Portland sees the artifact in the background of one image. She starts hearing humming.\n\nThe Program sends a team. The team doesn't come back.\n\nIt cascades from there.\n\nYour phone rings again. And again. And again.\n\nYou don't answer.\n\nYou should have answered.",
+      "is_ending": true,
+      "ending_type": "death",
+      "choices": []
+    }
+  }
+}
