@@ -40,6 +40,7 @@ class ChoiceCondition(BaseModel):
     requires_flags: dict[str, bool] = Field(default_factory=dict)
     requires_skill: dict[str, int] = Field(default_factory=dict)  # skill_id >= value
     requires_visited: list[str] = Field(default_factory=list)  # scene IDs that must be visited
+    requires_items: list[str] = Field(default_factory=list)  # item IDs the player must have
 
 
 class Choice(BaseModel):
@@ -50,12 +51,16 @@ class Choice(BaseModel):
     san_check: SanCheck | None = None
     conditions: ChoiceCondition | None = None
     set_flags: dict[str, bool] = Field(default_factory=dict)
+    gives_items: list[str] = Field(default_factory=list)
+    removes_items: list[str] = Field(default_factory=list)
     tooltip: str | None = None  # Hint shown on hover/inspect
 
 
 class OnEnter(BaseModel):
     """Actions triggered when entering a scene."""
     set_flags: dict[str, bool] = Field(default_factory=dict)
+    gives_items: list[str] = Field(default_factory=list)
+    removes_items: list[str] = Field(default_factory=list)
     san_loss: SanCheck | None = None
     skill_improvement: dict[str, int] = Field(default_factory=dict)  # skill_id -> amount
     heal_hp: int = 0

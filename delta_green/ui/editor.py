@@ -107,6 +107,8 @@ class ChoiceEditScreen(ModalScreen[dict | str | None]):
         san = c.san_check
         cond = c.conditions
         flags_str = ", ".join(f"{k}={v}" for k, v in c.set_flags.items()) if c.set_flags else ""
+        gives_str = ", ".join(c.gives_items) if c.gives_items else ""
+        removes_str = ", ".join(c.removes_items) if c.removes_items else ""
 
         with VerticalScroll(id="choice-edit-dialog"):
             yield Label(f"Edit Choice [{self.choice_index + 1}] — {self.scene_id}", classes="dialog-title")
@@ -151,17 +153,27 @@ class ChoiceEditScreen(ModalScreen[dict | str | None]):
             yield Label("Comma-separated flag=true/false:")
             yield Input(id="ce-flags", value=flags_str)
 
+            # --- Items ---
+            yield Label("[bold]Items[/]", classes="ce-section-header")
+            yield Label("Gives Items (comma-sep IDs):")
+            yield Input(id="ce-gives-items", value=gives_str)
+            yield Label("Removes Items (comma-sep IDs):")
+            yield Input(id="ce-removes-items", value=removes_str)
+
             # --- Conditions ---
             yield Label("[bold]Conditions[/]", classes="ce-section-header")
             req_flags = ", ".join(f"{k}={v}" for k, v in cond.requires_flags.items()) if cond and cond.requires_flags else ""
             req_skill = ", ".join(f"{k}>={v}" for k, v in cond.requires_skill.items()) if cond and cond.requires_skill else ""
             req_visited = ", ".join(cond.requires_visited) if cond and cond.requires_visited else ""
+            req_items = ", ".join(cond.requires_items) if cond and cond.requires_items else ""
             yield Label("Requires Flags (flag=true/false, comma-sep):")
             yield Input(id="ce-cond-flags", value=req_flags)
             yield Label("Requires Skill (skill>=value, comma-sep):")
             yield Input(id="ce-cond-skill", value=req_skill)
             yield Label("Requires Visited (scene IDs, comma-sep):")
             yield Input(id="ce-cond-visited", value=req_visited)
+            yield Label("Requires Items (item IDs, comma-sep):")
+            yield Input(id="ce-cond-items", value=req_items)
 
             # --- Buttons ---
             with Horizontal(classes="dialog-buttons"):
@@ -240,16 +252,24 @@ class ChoiceEditScreen(ModalScreen[dict | str | None]):
         flags_raw = self.query_one("#ce-flags", Input).value.strip()
         set_flags = self._parse_flag_string(flags_raw) if flags_raw else {}
 
+        # Items
+        gives_raw = self.query_one("#ce-gives-items", Input).value.strip()
+        removes_raw = self.query_one("#ce-removes-items", Input).value.strip()
+        gives_items = [s.strip() for s in gives_raw.split(",") if s.strip()] if gives_raw else []
+        removes_items = [s.strip() for s in removes_raw.split(",") if s.strip()] if removes_raw else []
+
         # Conditions
         cond_flags_raw = self.query_one("#ce-cond-flags", Input).value.strip()
         cond_skill_raw = self.query_one("#ce-cond-skill", Input).value.strip()
         cond_visited_raw = self.query_one("#ce-cond-visited", Input).value.strip()
+        cond_items_raw = self.query_one("#ce-cond-items", Input).value.strip()
         conditions = None
-        if cond_flags_raw or cond_skill_raw or cond_visited_raw:
+        if cond_flags_raw or cond_skill_raw or cond_visited_raw or cond_items_raw:
             conditions = {
                 "requires_flags": self._parse_flag_string(cond_flags_raw) if cond_flags_raw else {},
                 "requires_skill": self._parse_skill_string(cond_skill_raw) if cond_skill_raw else {},
                 "requires_visited": [s.strip() for s in cond_visited_raw.split(",") if s.strip()] if cond_visited_raw else [],
+                "requires_items": [s.strip() for s in cond_items_raw.split(",") if s.strip()] if cond_items_raw else [],
             }
 
         return {
@@ -259,6 +279,8 @@ class ChoiceEditScreen(ModalScreen[dict | str | None]):
             "skill_check": skill_check,
             "san_check": san_check,
             "set_flags": set_flags,
+            "gives_items": gives_items,
+            "removes_items": removes_items,
             "conditions": conditions,
         }
 
@@ -352,6 +374,7 @@ class EditorApp(App):
         Binding("ctrl+s", "save_story", "Save"),
         Binding("ctrl+v", "validate", "Validate"),
         Binding("ctrl+g", "show_graph", "Graph"),
+        Binding("ctrl+t", "test_play", "Test Play"),
         Binding("ctrl+q", "quit_app", "Quit"),
     ]
 
@@ -382,6 +405,7 @@ class EditorApp(App):
                 with Horizontal():
                     yield Button("+ Choice", variant="success", id="btn-add-choice")
                     yield Button("Ending", variant="warning", id="btn-toggle-ending")
+                    yield Button("Test Play", variant="primary", id="btn-test-play")
             with Vertical(id="preview-panel"):
                 yield Label("Preview / Log", classes="panel-title")
                 yield RichLog(id="preview-log", highlight=True, markup=True)
@@ -786,6 +810,26 @@ class EditorApp(App):
 
             for t in targets:
                 log.write(f"    └→ {t}")
+
+    @on(Button.Pressed, "#btn-test-play")
+    def on_test_play_button(self) -> None:
+        self.action_test_play()
+
+    def action_test_play(self) -> None:
+        """Launch test-play at the current scene, suspending the editor."""
+        if not self.current_story or not self.current_scene_id:
+            self._update_status("No scene selected for test play")
+            return
+
+        self._save_current_scene_to_model()
+        story = self.current_story
+        scene_id = self.current_scene_id
+
+        # Lazy import to avoid circular dependency (main.py imports editor.py)
+        from ..main import test_play_scene
+
+        with self.suspend():
+            test_play_scene(story, scene_id)
 
     def action_quit_app(self) -> None:
         if self.dirty:

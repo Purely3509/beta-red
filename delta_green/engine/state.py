@@ -23,6 +23,7 @@ class GameState:
     visited_scenes: list[str] = field(default_factory=list)
     choice_history: list[dict] = field(default_factory=list)
     flags: dict[str, object] = field(default_factory=dict)
+    inventory: list[str] = field(default_factory=list)
     turn_count: int = 0
     started_at: str = ""
     last_saved: str = ""
@@ -35,6 +36,20 @@ class GameState:
 
     def has_flag(self, key: str) -> bool:
         return key in self.flags and self.flags[key]
+
+    def add_item(self, item_id: str) -> None:
+        """Add an item to inventory if not already present."""
+        if item_id not in self.inventory:
+            self.inventory.append(item_id)
+
+    def remove_item(self, item_id: str) -> None:
+        """Remove an item from inventory if present."""
+        if item_id in self.inventory:
+            self.inventory.remove(item_id)
+
+    def has_item(self, item_id: str) -> bool:
+        """Check if an item is in inventory."""
+        return item_id in self.inventory
 
     def visit_scene(self, scene_id: str) -> None:
         if scene_id not in self.visited_scenes:
@@ -62,6 +77,11 @@ class GameState:
         if condition.startswith("flag:"):
             flag_name = condition[5:].strip()
             return self.has_flag(flag_name)
+
+        # Item check: "has_item:item_id"
+        if condition.startswith("has_item:"):
+            item_id = condition[9:].strip()
+            return self.has_item(item_id)
 
         # Skill/stat check: "skill_name >= value" or "san <= value"
         for op in (">=", "<=", ">", "<", "==", "!="):
@@ -109,6 +129,7 @@ class GameState:
             "visited_scenes": self.visited_scenes,
             "choice_history": self.choice_history,
             "flags": self.flags,
+            "inventory": self.inventory,
             "turn_count": self.turn_count,
             "started_at": self.started_at,
             "last_saved": datetime.now().isoformat(),
@@ -126,6 +147,7 @@ class GameState:
             visited_scenes=data.get("visited_scenes", []),
             choice_history=data.get("choice_history", []),
             flags=data.get("flags", {}),
+            inventory=data.get("inventory", []),
             turn_count=data.get("turn_count", 0),
             started_at=data.get("started_at", ""),
             last_saved=data.get("last_saved", ""),

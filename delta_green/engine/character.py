@@ -182,6 +182,40 @@ class Character:
         return c
 
 
+def create_test_character() -> Character:
+    """Create a max-stats test character for editor test-play."""
+    c = Character(name="TEST AGENT", archetype="federal_agent")
+
+    # Max primary stats
+    c.strength = 18
+    c.constitution = 18
+    c.dexterity = 18
+    c.intelligence = 18
+    c.power = 18
+    c.charisma = 18
+
+    # All skills at 99
+    c.skills = get_default_skills()
+    for skill_id in c.skills:
+        c.skills[skill_id] = 99
+
+    # Compute derived stats
+    c.compute_derived()
+
+    # Bonds
+    c.bonds = [
+        Bond(name="Test Bond A", score=18),
+        Bond(name="Test Bond B", score=18),
+        Bond(name="Test Bond C", score=18),
+    ]
+
+    c.motivation = "Testing scenarios"
+    c.greatest_fear = "Bugs in the story graph"
+    c.panic_response = "fight"
+
+    return c
+
+
 def create_character(name: str, archetype: str) -> Character:
     """Create a new character with rolled stats and archetype skills."""
     c = Character(name=name, archetype=archetype)

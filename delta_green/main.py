@@ -22,9 +22,39 @@ from delta_green.ui.renderer import (
     get_player_choice, render_skill_check, render_san_loss,
     render_combat_encounter, render_combat_round, render_combat_result,
     render_ending, render_save_confirmation, render_message,
-    render_skill_improvement,
+    render_skill_improvement, render_hud_with_inventory, render_inventory,
 )
 from delta_green.ui.character_creator import run_character_creator
+
+
+def test_play_scene(story: Story, start_scene_id: str) -> None:
+    """Launch the game loop at a specific scene with a max-stats test character.
+
+    Used by the editor's test-play feature. Creates a disposable test character
+    and fresh game state, runs the game loop, then returns to the caller.
+    """
+    from delta_green.engine.character import create_test_character
+
+    character = create_test_character()
+    game_state = GameState(
+        scenario_id=story.id,
+        current_scene=start_scene_id,
+        character=character,
+        started_at=datetime.now().isoformat(),
+    )
+
+    console.print()
+    console.print("[bold bright_green]── TEST PLAY ──[/]")
+    console.print(f"[dim]Starting at scene: {start_scene_id}[/]")
+    console.print(f"[dim]Character: {character.name} (all skills 99)[/]")
+    console.print()
+
+    run_game_loop(story, game_state)
+
+    console.print()
+    console.print("[bold bright_green]── TEST PLAY ENDED ──[/]")
+    console.print("[dim]Returning to editor...[/]")
+    console.input("[dim]Press Enter...[/]")
 
 
 def main() -> None:
@@ -120,7 +150,7 @@ def run_game_loop(story: Story, game_state: GameState) -> None:
 
         # Render
         clear_screen()
-        render_hud(character)
+        render_hud_with_inventory(character, game_state.inventory)
         render_scene(scene, game_state)
 
         # Check if this is an ending
@@ -158,6 +188,11 @@ def run_game_loop(story: Story, game_state: GameState) -> None:
         # Get player input
         raw = get_player_choice(valid_choices)
 
+        if raw == "i":
+            render_inventory(game_state.inventory)
+            console.input("[dim]Press Enter...[/]")
+            continue
+
         if raw == "s":
             path = game_state.save()
             render_save_confirmation(str(path))
@@ -182,6 +217,12 @@ def run_game_loop(story: Story, game_state: GameState) -> None:
         # Apply choice flags
         for flag, value in chosen.set_flags.items():
             game_state.set_flag(flag, value)
+
+        # Apply choice items
+        for item_id in chosen.gives_items:
+            game_state.add_item(item_id)
+        for item_id in chosen.removes_items:
+            game_state.remove_item(item_id)
 
         # Handle SAN check on choice
         if chosen.san_check:
@@ -214,6 +255,12 @@ def _process_on_enter(scene: Scene, game_state: GameState, character) -> None:
     # Set flags
     for flag, value in on_enter.set_flags.items():
         game_state.set_flag(flag, value)
+
+    # Apply items
+    for item_id in on_enter.gives_items:
+        game_state.add_item(item_id)
+    for item_id in on_enter.removes_items:
+        game_state.remove_item(item_id)
 
     # SAN loss
     if on_enter.san_loss:

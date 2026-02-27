@@ -165,6 +165,35 @@ def render_hud(character: "Character") -> None:
     console.print(Panel(hud, border_style="dim green", box=box.ROUNDED, title="[dim green]AGENT STATUS[/]"))
 
 
+def render_hud_with_inventory(character: "Character", inventory: list[str]) -> None:
+    """Render the character status HUD with inventory count."""
+    render_hud(character)
+    if inventory:
+        console.print(f"  [{STYLE_HUD_LABEL}]Items: {len(inventory)}[/] [dim](press [bold]i[/dim][dim] to view)[/]")
+
+
+def render_inventory(inventory: list[str]) -> None:
+    """Display the player's current inventory."""
+    if not inventory:
+        console.print(Panel(
+            "[dim]Your pockets are empty.[/]",
+            border_style="dim green",
+            box=box.ROUNDED,
+            title="[dim green]INVENTORY[/]",
+            padding=(1, 2),
+        ))
+        return
+
+    items_text = "\n".join(f"  [cyan]•[/] [green]{item.replace('_', ' ').title()}[/]" for item in inventory)
+    console.print(Panel(
+        items_text,
+        border_style="dim green",
+        box=box.ROUNDED,
+        title=f"[dim green]INVENTORY ({len(inventory)})[/]",
+        padding=(1, 2),
+    ))
+
+
 def render_scene(scene: "Scene", game_state: "GameState") -> None:
     """Render a scene's text with variants."""
     console.print()
@@ -221,6 +250,11 @@ def render_choices(choices: list["Choice"], game_state: "GameState") -> list[tup
                 if scene_id not in game_state.visited_scenes:
                     visible = False
                     break
+            if visible and cond.requires_items:
+                for item_id in cond.requires_items:
+                    if item_id not in game_state.inventory:
+                        visible = False
+                        break
             if not visible:
                 continue
 
@@ -244,8 +278,9 @@ def render_choices(choices: list["Choice"], game_state: "GameState") -> list[tup
 
         console.print(f"  [{STYLE_CHOICE_NUM}][{display_idx}][/] [{STYLE_CHOICE}]{choice.text}[/]{skill_hint}{san_hint}")
 
-    # Save/Load options
+    # Save/Load/Inventory options
     console.print()
+    console.print(f"  [{STYLE_CHOICE_NUM}][I][/] [dim]Inventory[/]")
     console.print(f"  [{STYLE_CHOICE_NUM}][S][/] [dim]Save game[/]")
     console.print(f"  [{STYLE_CHOICE_NUM}][Q][/] [dim]Quit to menu[/]")
 
@@ -256,7 +291,7 @@ def get_player_choice(valid_choices: list) -> str:
     """Get player's choice input. Returns choice number string or 's'/'q' for save/quit."""
     while True:
         raw = console.input(f"\n[green]> [/]").strip().lower()
-        if raw in ("s", "q"):
+        if raw in ("s", "q", "i"):
             return raw
         try:
             idx = int(raw)
@@ -264,7 +299,7 @@ def get_player_choice(valid_choices: list) -> str:
                 return str(idx)
         except ValueError:
             pass
-        console.print("[red]Invalid choice. Enter a number or S/Q.[/]")
+        console.print("[red]Invalid choice. Enter a number, I, S, or Q.[/]")
 
 
 def render_skill_check(skill_name: str, skill_value: int, result: "CheckResult") -> None:
