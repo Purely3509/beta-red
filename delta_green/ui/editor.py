@@ -92,6 +92,189 @@ class NewSceneScreen(ModalScreen[dict | None]):
         self.dismiss(None)
 
 
+class ChoiceEditScreen(ModalScreen[dict | str | None]):
+    """Modal for editing all properties of a single Choice."""
+
+    def __init__(self, choice: Choice, index: int, scene_id: str) -> None:
+        super().__init__()
+        self.choice = choice
+        self.choice_index = index
+        self.scene_id = scene_id
+
+    def compose(self) -> ComposeResult:
+        c = self.choice
+        sk = c.skill_check
+        san = c.san_check
+        cond = c.conditions
+        flags_str = ", ".join(f"{k}={v}" for k, v in c.set_flags.items()) if c.set_flags else ""
+
+        with VerticalScroll(id="choice-edit-dialog"):
+            yield Label(f"Edit Choice [{self.choice_index + 1}] — {self.scene_id}", classes="dialog-title")
+
+            yield Label("Choice Text:")
+            yield Input(id="ce-text", value=c.text or "")
+            yield Label("Next Scene (ignored if skill check is set):")
+            yield Input(id="ce-next-scene", value=c.next_scene or "")
+            yield Label("Tooltip:")
+            yield Input(id="ce-tooltip", value=c.tooltip or "")
+
+            # --- Skill Check ---
+            yield Label("[bold]Skill Check[/]", classes="ce-section-header")
+            yield Label("Skill ID (leave blank for none):")
+            yield Input(id="ce-sk-skill", value=sk.skill if sk else "")
+            yield Label("Modifier:")
+            yield Input(id="ce-sk-modifier", value=str(sk.modifier) if sk else "0")
+            yield Label("On Success (scene ID):")
+            yield Input(id="ce-sk-success", value=sk.on_success if sk else "")
+            yield Label("On Failure (scene ID):")
+            yield Input(id="ce-sk-failure", value=sk.on_failure if sk else "")
+            yield Label("On Critical (scene ID, optional):")
+            yield Input(id="ce-sk-critical", value=sk.on_critical or "" if sk else "")
+            yield Label("On Fumble (scene ID, optional):")
+            yield Input(id="ce-sk-fumble", value=sk.on_fumble or "" if sk else "")
+
+            # --- SAN Check ---
+            yield Label("[bold]SAN Check[/]", classes="ce-section-header")
+            yield Label("Success Loss (blank for none):")
+            yield Input(id="ce-san-success", value=str(san.success_loss) if san else "")
+            yield Label("Failure Loss:")
+            yield Input(id="ce-san-failure", value=str(san.failure_loss) if san else "")
+            yield Label("Type:")
+            yield Select(
+                [(t, t) for t in ("violence", "helplessness", "unnatural")],
+                id="ce-san-type",
+                value=san.type if san else "violence",
+            )
+
+            # --- Flags ---
+            yield Label("[bold]Set Flags[/]", classes="ce-section-header")
+            yield Label("Comma-separated flag=true/false:")
+            yield Input(id="ce-flags", value=flags_str)
+
+            # --- Conditions ---
+            yield Label("[bold]Conditions[/]", classes="ce-section-header")
+            req_flags = ", ".join(f"{k}={v}" for k, v in cond.requires_flags.items()) if cond and cond.requires_flags else ""
+            req_skill = ", ".join(f"{k}>={v}" for k, v in cond.requires_skill.items()) if cond and cond.requires_skill else ""
+            req_visited = ", ".join(cond.requires_visited) if cond and cond.requires_visited else ""
+            yield Label("Requires Flags (flag=true/false, comma-sep):")
+            yield Input(id="ce-cond-flags", value=req_flags)
+            yield Label("Requires Skill (skill>=value, comma-sep):")
+            yield Input(id="ce-cond-skill", value=req_skill)
+            yield Label("Requires Visited (scene IDs, comma-sep):")
+            yield Input(id="ce-cond-visited", value=req_visited)
+
+            # --- Buttons ---
+            with Horizontal(classes="dialog-buttons"):
+                yield Button("Save", variant="success", id="ce-btn-save")
+                yield Button("Cancel", variant="primary", id="ce-btn-cancel")
+                yield Button("Delete Choice", variant="error", id="ce-btn-delete")
+
+    def _parse_flag_string(self, raw: str) -> dict[str, bool]:
+        """Parse 'flag1=true, flag2=false' into a dict."""
+        result: dict[str, bool] = {}
+        for part in raw.split(","):
+            part = part.strip()
+            if "=" in part:
+                k, v = part.split("=", 1)
+                result[k.strip()] = v.strip().lower() == "true"
+        return result
+
+    def _parse_skill_string(self, raw: str) -> dict[str, int]:
+        """Parse 'skill>=50, other>=30' into a dict."""
+        result: dict[str, int] = {}
+        for part in raw.split(","):
+            part = part.strip()
+            if ">=" in part:
+                k, v = part.split(">=", 1)
+                try:
+                    result[k.strip()] = int(v.strip())
+                except ValueError:
+                    pass
+        return result
+
+    def _build_choice_dict(self) -> dict:
+        """Collect all field values and return a dict suitable for Choice construction."""
+        text = self.query_one("#ce-text", Input).value.strip()
+        next_scene = self.query_one("#ce-next-scene", Input).value.strip() or None
+        tooltip = self.query_one("#ce-tooltip", Input).value.strip() or None
+
+        # Skill check
+        sk_skill = self.query_one("#ce-sk-skill", Input).value.strip()
+        skill_check = None
+        if sk_skill:
+            try:
+                mod = int(self.query_one("#ce-sk-modifier", Input).value.strip() or "0")
+            except ValueError:
+                mod = 0
+            skill_check = {
+                "skill": sk_skill,
+                "modifier": mod,
+                "on_success": self.query_one("#ce-sk-success", Input).value.strip(),
+                "on_failure": self.query_one("#ce-sk-failure", Input).value.strip(),
+                "on_critical": self.query_one("#ce-sk-critical", Input).value.strip() or None,
+                "on_fumble": self.query_one("#ce-sk-fumble", Input).value.strip() or None,
+            }
+
+        # SAN check
+        san_success = self.query_one("#ce-san-success", Input).value.strip()
+        san_check = None
+        if san_success:
+            san_failure = self.query_one("#ce-san-failure", Input).value.strip() or "0"
+            san_type = self.query_one("#ce-san-type", Select).value
+            # Try to convert to int, otherwise keep as dice string
+            try:
+                san_success = int(san_success)
+            except ValueError:
+                pass
+            try:
+                san_failure = int(san_failure)
+            except ValueError:
+                pass
+            san_check = {
+                "success_loss": san_success,
+                "failure_loss": san_failure,
+                "type": san_type,
+            }
+
+        # Flags
+        flags_raw = self.query_one("#ce-flags", Input).value.strip()
+        set_flags = self._parse_flag_string(flags_raw) if flags_raw else {}
+
+        # Conditions
+        cond_flags_raw = self.query_one("#ce-cond-flags", Input).value.strip()
+        cond_skill_raw = self.query_one("#ce-cond-skill", Input).value.strip()
+        cond_visited_raw = self.query_one("#ce-cond-visited", Input).value.strip()
+        conditions = None
+        if cond_flags_raw or cond_skill_raw or cond_visited_raw:
+            conditions = {
+                "requires_flags": self._parse_flag_string(cond_flags_raw) if cond_flags_raw else {},
+                "requires_skill": self._parse_skill_string(cond_skill_raw) if cond_skill_raw else {},
+                "requires_visited": [s.strip() for s in cond_visited_raw.split(",") if s.strip()] if cond_visited_raw else [],
+            }
+
+        return {
+            "text": text or "Untitled choice",
+            "next_scene": next_scene,
+            "tooltip": tooltip,
+            "skill_check": skill_check,
+            "san_check": san_check,
+            "set_flags": set_flags,
+            "conditions": conditions,
+        }
+
+    @on(Button.Pressed, "#ce-btn-save")
+    def on_save(self) -> None:
+        self.dismiss(self._build_choice_dict())
+
+    @on(Button.Pressed, "#ce-btn-cancel")
+    def on_cancel(self) -> None:
+        self.dismiss(None)
+
+    @on(Button.Pressed, "#ce-btn-delete")
+    def on_delete(self) -> None:
+        self.dismiss("delete")
+
+
 class EditorApp(App):
     """Delta Green Story Editor — Textual TUI."""
 
@@ -129,6 +312,18 @@ class EditorApp(App):
         width: 60;
         height: auto;
         max-height: 30;
+    }
+    #choice-edit-dialog {
+        padding: 1 2;
+        background: $surface;
+        border: thick $primary;
+        width: 70;
+        height: auto;
+        max-height: 40;
+    }
+    .ce-section-header {
+        margin-top: 1;
+        color: $warning;
     }
     .panel-title {
         text-style: bold;
@@ -265,7 +460,7 @@ class EditorApp(App):
                 label += f" [{choice.skill_check.skill}]"
             if choice.next_scene:
                 label += f" → {choice.next_scene}"
-            lv.append(ListItem(Label(label)))
+            lv.append(ListItem(Label(label), name=str(i)))
 
     def _update_preview(self, scene: Scene) -> None:
         """Update the preview panel."""
@@ -335,6 +530,66 @@ class EditorApp(App):
     def on_text_changed(self, event: TextArea.Changed) -> None:
         self.dirty = True
         self._update_status(f"Editing: {self.current_scene_id}")
+
+    @on(ListView.Selected, "#choice-list")
+    def on_choice_selected(self, event: ListView.Selected) -> None:
+        if not self.current_story or not self.current_scene_id:
+            return
+        scene = self.current_story.scenes.get(self.current_scene_id)
+        if not scene or event.item.name is None:
+            return
+        try:
+            idx = int(event.item.name)
+        except (ValueError, TypeError):
+            return
+        if idx < 0 or idx >= len(scene.choices):
+            return
+        choice = scene.choices[idx]
+        self.push_screen(
+            ChoiceEditScreen(choice, idx, self.current_scene_id),
+            self._on_choice_edit_result,
+        )
+
+    def _on_choice_edit_result(self, result: dict | str | None) -> None:
+        if not self.current_story or not self.current_scene_id:
+            return
+        scene = self.current_story.scenes.get(self.current_scene_id)
+        if not scene:
+            return
+
+        if result is None:
+            return  # Cancelled
+
+        if result == "delete":
+            # Find which choice was being edited via the choice list selection
+            lv = self.query_one("#choice-list", ListView)
+            if lv.highlighted_child and lv.highlighted_child.name is not None:
+                try:
+                    idx = int(lv.highlighted_child.name)
+                    if 0 <= idx < len(scene.choices):
+                        scene.choices.pop(idx)
+                        self.dirty = True
+                        self._refresh_choice_list(scene)
+                        self._update_preview(scene)
+                        self._update_status(f"Deleted choice from {self.current_scene_id}")
+                except (ValueError, TypeError):
+                    pass
+            return
+
+        if isinstance(result, dict):
+            # Find which choice index to update
+            lv = self.query_one("#choice-list", ListView)
+            if lv.highlighted_child and lv.highlighted_child.name is not None:
+                try:
+                    idx = int(lv.highlighted_child.name)
+                    if 0 <= idx < len(scene.choices):
+                        scene.choices[idx] = Choice(**result)
+                        self.dirty = True
+                        self._refresh_choice_list(scene)
+                        self._update_preview(scene)
+                        self._update_status(f"Updated choice in {self.current_scene_id}")
+                except (ValueError, TypeError):
+                    pass
 
     @on(Button.Pressed, "#btn-add-scene")
     def on_add_scene(self) -> None:
